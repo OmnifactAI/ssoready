@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
-	"github.com/go-jose/go-jose/v3/jwt"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 )
 
 type Client struct {
@@ -34,7 +34,8 @@ type googleCredentialClaims struct {
 }
 
 func (c *Client) ParseCredential(ctx context.Context, req *ParseCredentialRequest) (*ParseCredentialResponse, error) {
-	token, err := jwt.ParseSigned(req.Credential)
+	// Google signs ID tokens with RS256.
+	token, err := jwt.ParseSigned(req.Credential, []jose.SignatureAlgorithm{jose.RS256})
 	if err != nil {
 		return nil, fmt.Errorf("parse credential: %w", err)
 	}
@@ -50,9 +51,9 @@ func (c *Client) ParseCredential(ctx context.Context, req *ParseCredentialReques
 	}
 
 	if err := claims.Validate(jwt.Expected{
-		Issuer:   "https://accounts.google.com",
-		Audience: []string{c.GoogleOAuthClientID},
-		Time:     time.Now(),
+		Issuer:      "https://accounts.google.com",
+		AnyAudience: []string{c.GoogleOAuthClientID},
+		Time:        time.Now(),
 	}); err != nil {
 		return nil, fmt.Errorf("validate credential claims: %w", err)
 	}
