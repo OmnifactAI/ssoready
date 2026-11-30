@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -11,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
-	"github.com/go-jose/go-jose/v3/jwt"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -57,7 +58,7 @@ func signCredential(t *testing.T, key *rsa.PrivateKey, claims googleCredentialCl
 	)
 	require.NoError(t, err)
 
-	token, err := jwt.Signed(signer).Claims(claims).CompactSerialize()
+	token, err := jwt.Signed(signer).Claims(claims).Serialize()
 	require.NoError(t, err)
 	return token
 }
@@ -116,4 +117,30 @@ func TestParseCredentialRejectsInvalidTokens(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestParseCredentialRejectsOtherAlgorithms(t *testing.T) {
+	signer, err := jose.NewSigner(
+		jose.SigningKey{Algorithm: jose.HS256, Key: []byte("0123456789abcdef0123456789abcdef")},
+		(&jose.SignerOptions{}).WithType("JWT").WithHeader("kid", "test-key"),
+	)
+	require.NoError(t, err)
+	token, err := jwt.Signed(signer).Claims(validClaims()).Serialize()
+	require.NoError(t, err)
+
+	_, err = newTestClient(t, newKey(t)).ParseCredential(context.Background(), &ParseCredentialRequest{Credential: token})
+
+	assert.ErrorContains(t, err, "parse credential: ")
+}
+
+// The credential is parsed before its signature is checked, so a malformed
+// header must fail parsing instead of crashing or stalling the API.
+func TestParseCredentialRejectsNestedHeader(t *testing.T) {
+	depth := 1_000_000
+	header := `{"alg":"RS256","x":` + strings.Repeat("[", depth) + strings.Repeat("]", depth) + `}`
+	credential := base64.RawURLEncoding.EncodeToString([]byte(header)) + ".e30.c2ln"
+
+	_, err := (&Client{}).ParseCredential(context.Background(), &ParseCredentialRequest{Credential: credential})
+
+	assert.ErrorContains(t, err, "parse credential: ")
 }

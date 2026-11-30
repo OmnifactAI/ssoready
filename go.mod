@@ -19,7 +19,6 @@ require (
 	github.com/cloudflare/cloudflare-go v0.109.0
 	github.com/cyrusaf/ctxlog v1.3.2
 	github.com/getsentry/sentry-go v0.28.0
-	github.com/go-jose/go-jose/v3 v3.0.5
 	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/golang-migrate/migrate/v4 v4.17.1
