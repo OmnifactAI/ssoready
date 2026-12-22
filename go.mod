@@ -25,7 +25,7 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/mux v1.8.1
-	github.com/grpc-ecosystem/grpc-gateway/v2 v2.19.1
+	github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0
 	github.com/hasura/go-graphql-client v0.13.0
 	github.com/jackc/pgx/v5 v5.12.0
 	github.com/resend/resend-go/v2 v2.6.0
